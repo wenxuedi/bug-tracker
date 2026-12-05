@@ -275,11 +275,11 @@ function prioClass(p) {
   return '';
 }
 
-function jiraLink(id) {
-  const base = settings().jiraBaseUrl;
+function jiraLink(id, src) {
   if (!id) return '';
-  if (!base) return esc(id);
-  return `<a href="${esc(base.replace(/\/?$/, '/') + encodeURIComponent(id))}" target="_blank" rel="noopener">${esc(id)}</a>`;
+  const jira = BT.jiraInfo(src?.jiraUrl);
+  if (!jira || !/^[A-Za-z][A-Za-z0-9_]*-\d+$/.test(id)) return esc(id);
+  return `<a href="${esc(jira.browse + encodeURIComponent(id))}" target="_blank" rel="noopener">${esc(id)}</a>`;
 }
 
 function linkify(escaped) {
@@ -342,7 +342,7 @@ function renderBugs() {
       const color = BT.statusColor(b.status);
       const row = `<tr class="bug${open ? ' expanded' : ''}" data-id="${esc(id)}">
         <td class="c-no">${start + i + 1}</td>
-        <td class="c-jira">${jiraLink(b.jiraId)}</td>
+        <td class="c-jira">${jiraLink(b.jiraId, src)}</td>
         <td class="c-title" title="${esc(b.title)}">${esc(b.title)}</td>
         <td class="c-status"><span class="status"><span class="dot${color === BT.COLORS.faint ? ' faint' : ''}" style="background:${color}"></span>${esc(b.status)}</span></td>
         <td class="c-prio ${prioClass(b.priority)}">${esc(b.priority)}</td>
@@ -417,7 +417,7 @@ function renderSources() {
   $('#sourcesMeta').textContent = sources.length ? `${sources.length} sheet${sources.length > 1 ? 's' : ''} · ${total} bugs` : '';
 
   $('#sourceList').innerHTML = sources.length ? `<table class="data sources">
-    <thead><tr><th class="s-name">Name</th><th class="s-link">Link</th><th class="num s-bugs">Bugs</th><th class="s-status">Status</th><th class="s-actions"></th></tr></thead>
+    <thead><tr><th class="s-sheet">Sheet</th><th class="s-jira">Jira</th><th class="num s-bugs">Bugs</th><th class="s-status">Status</th><th class="s-actions"></th></tr></thead>
     <tbody>${sources.map((s) => {
       const c = cache[s.id];
       const err = c?.error;
@@ -425,9 +425,14 @@ function renderSources() {
         : err ? `<span class="sync-err"><span class="dot" style="background:var(--accent)"></span>No access</span>`
           : `<span class="sync-ok">${I.check()}Synced ${BT.timeAgo(c.fetchedAt)}</span>`;
       const link = s.url.replace(/^https?:\/\//, '');
+      const jira = BT.jiraInfo(s.jiraUrl);
+      const jiraCell = jira
+        ? `<a class="jira-link" href="${esc(jira.url)}" target="_blank" rel="noopener" title="${esc(jira.url)}"><span class="t">${esc(jira.label)}</span>${I.external(14)}</a>`
+        : `<button class="jira-add" data-act="jira" data-id="${s.id}">${I.plus(12)}Add Jira link</button>`;
       return `<tr class="${err ? 'has-error' : ''}">
-        <td class="s-name">${esc(s.name)}</td>
-        <td class="s-link"><a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.url)}">${esc(link)}</a></td>
+        <td class="s-sheet"><span class="name" title="${esc(s.name)}">${esc(s.name)}</span>
+          <a class="url" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.url)}">${esc(link)}</a></td>
+        <td class="s-jira">${jiraCell}</td>
         <td class="num s-bugs ${err ? 'dim' : 'strong'}">${c ? c.bugs.length : '–'}</td>
         <td class="s-status">${status}</td>
         <td class="s-actions">
@@ -445,10 +450,9 @@ function renderSources() {
 function renderSettings() {
   const f = $('#settingsForm');
   const s = settings();
-  if (document.activeElement !== f.jiraBaseUrl) f.jiraBaseUrl.value = s.jiraBaseUrl || '';
   const mins = String(s.staleMinutes || 10);
   if (![...f.staleMinutes.options].some((o) => o.value === mins)) {
-    f.staleMinutes.insertAdjacentHTML('beforeend', `<option value="${esc(mins)}">${esc(mins)} minutes</option>`);
+    f.staleMinutes.insertAdjacentHTML('beforeend', `<option value="${esc(mins)}">Every ${esc(mins)} minutes</option>`);
   }
   f.staleMinutes.value = mins;
 
@@ -458,14 +462,31 @@ function renderSettings() {
       ? '<input class="tag-input" id="tagInput" placeholder="Status name ↵">'
       : `<button type="button" class="btn-dashed tag-add" id="btnAddTag">${I.plus(11)}Add</button>`);
   if (state.editingTag) $('#tagInput').focus();
+
+  const closedSet = new Set((s.closedStatuses || []).map(BT.norm));
+  const found = BT.sortStatuses(uniq(BT.allBugs(state.data), 'status'))
+    .filter((v) => v !== BT.BLANK.status && !closedSet.has(BT.norm(v)) && !OPEN_HINT.test(BT.norm(v)) && !BT.isRetest(v));
+  $('#statusSuggest').hidden = !found.length;
+  $('#statusSuggest').innerHTML = found.length
+    ? '<span class="lbl">Also in your sheets</span>' + found.map((v) =>
+      `<button type="button" class="tag-suggest" data-suggest="${esc(v)}" title="Count “${esc(v)}” as closed">${I.plus(10)}${esc(v)}</button>`).join('')
+    : '';
+  if (!$('#settingsSaved').dataset.flash) $('#settingsSaved').innerHTML = `${I.check(13)}Changes are saved automatically`;
 }
+
+const OPEN_HINT = /^(new|open|to do|todo|reopen|reopened|in progress)$/;
 
 async function saveSettings(patch) {
   state.data.settings = { ...settings(), ...patch };
   await BT.save({ settings: state.data.settings });
-  $('#settingsSaved').textContent = 'Saved';
+  const note = $('#settingsSaved');
+  note.dataset.flash = '1';
+  note.innerHTML = `${I.check(13)}Saved`;
   clearTimeout(saveSettings.t);
-  saveSettings.t = setTimeout(() => ($('#settingsSaved').textContent = ''), 1500);
+  saveSettings.t = setTimeout(() => {
+    delete note.dataset.flash;
+    note.innerHTML = `${I.check(13)}Changes are saved automatically`;
+  }, 1500);
 }
 
 function bindEvents() {
@@ -551,7 +572,9 @@ function bindEvents() {
     if (!BT.parseSheetUrl(url)) { showError('This is not a Google Sheet link. It should look like docs.google.com/spreadsheets/d/…'); return; }
     const sources = state.data.sources;
     const id = form.id.value || crypto.randomUUID();
-    const item = { id, name: form.name.value.trim(), url };
+    const jiraUrl = form.jiraUrl.value.trim();
+    if (jiraUrl && !BT.jiraInfo(jiraUrl)) { showError('The Jira link should start with https://, e.g. https://yourteam.atlassian.net/projects/KEY/versions/…'); return; }
+    const item = { id, name: form.name.value.trim(), url, jiraUrl: jiraUrl ? BT.jiraInfo(jiraUrl).url : '' };
     const idx = sources.findIndex((s) => s.id === id);
     if (idx >= 0) sources[idx] = item; else sources.push(item);
     await BT.save({ sources });
@@ -565,12 +588,13 @@ function bindEvents() {
     const id = btn.dataset.id;
     const src = state.data.sources.find((s) => s.id === id);
     if (btn.dataset.act === 'reload') await doRefresh([id]);
-    if (btn.dataset.act === 'edit') {
-      form.id.value = src.id; form.name.value = src.name; form.url.value = src.url;
+    if (btn.dataset.act === 'edit' || btn.dataset.act === 'jira') {
+      form.id.value = src.id; form.name.value = src.name; form.url.value = src.url; form.jiraUrl.value = src.jiraUrl || '';
       $('#formTitle').textContent = `Edit “${src.name}”`;
       $('#btnConnect').textContent = 'Save';
       $('#btnCancelEdit').hidden = false;
-      form.name.focus();
+      form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      (btn.dataset.act === 'jira' ? form.jiraUrl : form.name).focus({ preventScroll: true });
     }
     if (btn.dataset.act === 'del' && confirm(`Remove “${src.name}”? Bugs from this sheet will no longer be shown.`)) {
       state.data.sources = state.data.sources.filter((s) => s.id !== id);
@@ -583,7 +607,6 @@ function bindEvents() {
 
   const sf = $('#settingsForm');
   sf.addEventListener('submit', (e) => e.preventDefault());
-  sf.jiraBaseUrl.addEventListener('change', () => saveSettings({ jiraBaseUrl: sf.jiraBaseUrl.value.trim() }));
   sf.staleMinutes.addEventListener('change', () => saveSettings({ staleMinutes: Number(sf.staleMinutes.value) || 10 }));
   $('#closedTags').addEventListener('click', async (e) => {
     const rm = e.target.closest('[data-remove-tag]');
@@ -594,6 +617,12 @@ function bindEvents() {
       renderSettings();
     }
     if (e.target.closest('#btnAddTag')) { state.editingTag = true; renderSettings(); }
+  });
+  $('#statusSuggest').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-suggest]');
+    if (!b) return;
+    await saveSettings({ closedStatuses: [...settings().closedStatuses, b.dataset.suggest] });
+    render();
   });
   $('#closedTags').addEventListener('keydown', async (e) => {
     if (e.target.id !== 'tagInput') return;

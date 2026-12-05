@@ -13,7 +13,7 @@ A Chrome extension that reads your team's bug tables from Google Sheets and repo
 
 1. Click the extension icon, then **Open dashboard** and go to **Sources**.
 2. Open your Google Sheet, switch to the tab that holds the bug table and copy its URL from the address bar. The URL must include `#gid=`.
-3. Paste the URL, give the sheet a name and click **Connect**.
+3. Paste the URL, give the sheet a name, optionally add its Jira release link, and click **Connect**.
 
 You can connect several sheets or tabs, for example one per sprint or project.
 
@@ -44,10 +44,10 @@ You can connect several sheets or tabs, for example one per sprint or project.
   - Click a row to see its description, comment, attachments and its position in the sheet. The ↗ button opens that row in Google Sheets.
 - **Sources**
   - Add, edit or remove Google Sheet links, and see the sync status of each sheet.
-  - Settings:
-    - **Jira base URL**: turns Jira IDs into links.
-    - **Auto refresh after**: how old the data can get before the extension reloads it.
-    - **Statuses counted as closed**: which statuses count as closed when calculating open bugs and progress.
+  - Each sheet can have its own **Jira link** (a release or project page, e.g. `https://yourteam.atlassian.net/projects/KEY/versions/12332/...`). Jira IDs from that sheet link to the same Jira site.
+  - Settings (saved automatically):
+    - **Auto refresh**: how old the data can get before the extension reloads it.
+    - **Closed statuses**: which statuses count as closed when calculating open bugs and progress. Statuses found in your sheets can be added with one click.
 
 ## Sheet access
 

@@ -67,11 +67,19 @@
               </label>
               <label class="field f-url"><span class="field-label">Google Sheet link</span>
                 <input class="input mono" name="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0" required>
+                <span class="add-hint">Copy the link of the tab that holds your bug table. It must include <code>#gid=</code>.</span>
               </label>
-              <button class="btn btn-primary btn-lg" type="submit" id="btnConnect">Connect</button>
-              <button class="btn btn-lg" type="button" id="btnCancelEdit" hidden>Cancel</button>
             </div>
-            <span class="add-hint">Open the tab that holds your bug table and copy the link from the address bar. It must include <code>#gid=</code>.</span>
+            <div class="add-row">
+              <label class="field f-url"><span class="field-label">Jira link <span class="optional">· optional</span></span>
+                <input class="input mono" name="jiraUrl" placeholder="https://yourteam.atlassian.net/projects/KEY/versions/…">
+                <span class="add-hint">The Jira release or project page for this sheet. Jira IDs from this sheet link to the same Jira site.</span>
+              </label>
+              <div class="add-actions">
+                <button class="btn btn-lg" type="button" id="btnCancelEdit" hidden>Cancel</button>
+                <button class="btn btn-primary btn-lg" type="submit" id="btnConnect">Connect</button>
+              </div>
+            </div>
             <span id="formError" class="form-error" hidden></span>
           </form>
 
@@ -84,28 +92,34 @@
           </div>
 
           <form id="settingsForm" class="settings" autocomplete="off">
-            <div style="display:flex;align-items:baseline;gap:12px">
+            <div class="settings-head">
               <h2 class="h2">Settings</h2>
               <span id="settingsSaved" class="saved-note"></span>
             </div>
-            <div class="settings-row">
-              <label class="field f-jira"><span class="field-label">Jira base URL</span>
-                <input class="input mono" name="jiraBaseUrl" placeholder="https://yourteam.atlassian.net/browse/">
-                <span class="field-hint">Turns Jira IDs like MOTION-10837 into links.</span>
-              </label>
-              <label class="field f-refresh"><span class="field-label">Auto refresh after</span>
-                <select class="select" name="staleMinutes">
-                  <option value="5">5 minutes</option>
-                  <option value="10">10 minutes</option>
-                  <option value="15">15 minutes</option>
-                  <option value="30">30 minutes</option>
-                  <option value="60">1 hour</option>
+            <div class="setting">
+              <div class="setting-text">
+                <span class="setting-title">Auto refresh</span>
+                <span class="setting-desc">Reload sheets when the data is older than this. You can always refresh by hand.</span>
+              </div>
+              <div class="setting-control">
+                <select class="select f-refresh" name="staleMinutes" aria-label="Auto refresh">
+                  <option value="5">Every 5 minutes</option>
+                  <option value="10">Every 10 minutes</option>
+                  <option value="15">Every 15 minutes</option>
+                  <option value="30">Every 30 minutes</option>
+                  <option value="60">Every hour</option>
                 </select>
-              </label>
+              </div>
             </div>
-            <div class="field">
-              <span class="field-label">Statuses counted as closed</span>
-              <div id="closedTags" class="tag-list"></div>
+            <div class="setting">
+              <div class="setting-text">
+                <span class="setting-title">Closed statuses</span>
+                <span class="setting-desc">Bugs with these statuses count as closed. All other statuses count as open in totals and progress.</span>
+              </div>
+              <div class="setting-control setting-stack">
+                <div id="closedTags" class="tag-list"></div>
+                <div id="statusSuggest" class="tag-list suggest"></div>
+              </div>
             </div>
           </form>
         </div>
