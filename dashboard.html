@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bug Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="brand-logo" src="icons/bug.svg" alt="">Bug Tracker</div>
+    <nav class="tabs">
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#bugs" data-view="bugs">Bugs</a>
+      <a href="#sources" data-view="sources">Sources</a>
+    </nav>
+    <div class="top-actions">
+      <span id="syncInfo" class="sync-info"></span>
+      <button id="btnRefresh" class="btn"><span class="icon" id="refreshIcon"></span>Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-overview" class="view" hidden></section>
+
+    <section id="view-bugs" class="view" hidden>
+      <div id="bugsAlert"></div>
+      <div class="bugs-head">
+        <h1 class="h1">Bugs</h1>
+        <span id="bugCount" class="count"></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="toolbar">
+          <label class="search"><span id="searchIcon" style="display:flex"></span>
+            <input id="search" type="search" placeholder="Search Jira ID, title, description">
+          </label>
+          <span class="vr"></span>
+          <div id="chips" class="chips"></div>
+          <button id="btnAddFilter" class="btn-dashed"></button>
+          <button id="btnClearAll" class="link link-underline" hidden>Clear all</button>
+        </div>
+        <div id="filterPanel" class="filter-panel" hidden></div>
+      </div>
+      <div id="bugsTable" class="table-wrap"></div>
+    </section>
+
+    <section id="view-sources" class="view" hidden>
+      <div class="sources-layout">
+        <div class="intro">
+          <h1 class="h1">Sources</h1>
+          <p>Connect the Google Sheet tabs where your team logs bugs. Data is read with your Google login in Chrome and stays on this device.</p>
+          <div class="cols">
+            <span class="k">Required columns</span>
+            <span class="v">Status, Assignee or Issue Title</span>
+            <span class="k" style="padding-top:6px">Optional</span>
+            <span class="v">Issue #, In JIRA?, Jira ID, Issue Type, Priority, Reporter, Retest, Screen name, Description, Screenshot URL, Comment</span>
+          </div>
+        </div>
+
+        <div class="sources-main">
+          <form id="sourceForm" class="add-form" autocomplete="off">
+            <h2 class="h2" id="formTitle">Add a sheet</h2>
+            <input type="hidden" name="id">
+            <div class="add-row">
+              <label class="field f-name"><span class="field-label">Name</span>
+                <input class="input" name="name" placeholder="e.g. Sprint 13 · Motion" required>
+              </label>
+              <label class="field f-url"><span class="field-label">Google Sheet link</span>
+                <input class="input mono" name="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0" required>
+              </label>
+              <button class="btn btn-primary btn-lg" type="submit" id="btnConnect">Connect</button>
+              <button class="btn btn-lg" type="button" id="btnCancelEdit" hidden>Cancel</button>
+            </div>
+            <span class="add-hint">Open the tab that holds your bug table and copy the link from the address bar. It must include <code>#gid=</code>.</span>
+            <span id="formError" class="form-error" hidden></span>
+          </form>
+
+          <div class="section">
+            <div class="section-head">
+              <h2 class="h2">Connected sheets</h2>
+              <span id="sourcesMeta" class="meta"></span>
+            </div>
+            <div id="sourceList" class="table-wrap"></div>
+          </div>
+
+          <form id="settingsForm" class="settings" autocomplete="off">
+            <div style="display:flex;align-items:baseline;gap:12px">
+              <h2 class="h2">Settings</h2>
+              <span id="settingsSaved" class="saved-note"></span>
+            </div>
+            <div class="settings-row">
+              <label class="field f-jira"><span class="field-label">Jira base URL</span>
+                <input class="input mono" name="jiraBaseUrl" placeholder="https://yourteam.atlassian.net/browse/">
+                <span class="field-hint">Turns Jira IDs like MOTION-10837 into links.</span>
+              </label>
+              <label class="field f-refresh"><span class="field-label">Auto refresh after</span>
+                <select class="select" name="staleMinutes">
+                  <option value="5">5 minutes</option>
+                  <option value="10">10 minutes</option>
+                  <option value="15">15 minutes</option>
+                  <option value="30">30 minutes</option>
+                  <option value="60">1 hour</option>
+                </select>
+              </label>
+            </div>
+            <div class="field">
+              <span class="field-label">Statuses counted as closed</span>
+              <div id="closedTags" class="tag-list"></div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="lib/common.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
