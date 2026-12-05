@@ -82,4 +82,13 @@ dashboard.html/js Dashboard: Overview, Bugs, Sources
 lib/common.js     Shared code: storage, Google Sheet fetching, CSV parsing
 styles.css        Styles for the popup and the dashboard
 icons/            Extension icons (SVG source and PNG sizes)
+fonts/            Bundled Inter and JetBrains Mono fonts (Latin, Latin Extended, Vietnamese)
 ```
+
+## Privacy
+
+The extension only reads data. Its only network requests are downloads of your connected sheets as CSV from `docs.google.com`. Fonts are bundled with the extension, so no other requests are made.
+
+## Credits
+
+- [Inter](https://github.com/rsms/inter) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) are licensed under the SIL Open Font License 1.1. See `fonts/Inter-OFL.txt` and `fonts/JetBrainsMono-OFL.txt`.
