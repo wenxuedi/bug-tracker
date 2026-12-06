@@ -122,7 +122,8 @@ table.data { width: 100%; border-collapse: collapse; table-layout: auto; }
 .data .num { text-align: right; font-family: var(--mono); }
 .data th.num { font-family: var(--font); }
 .data .zero { color: var(--disabled); }
-.data .dim { color: var(--muted); }
+.data .dim { color: var(--ink-3); }
+.data th .dot { width: 6px; height: 6px; margin-right: 6px; vertical-align: 1px; }
 .data .strong { font-weight: 600; }
 .data .open { color: var(--accent); font-weight: 500; }
 .data a.cell:hover { text-decoration: underline; }

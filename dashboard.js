@@ -202,6 +202,8 @@ function groupBy(bugs, key) {
   return m;
 }
 
+const thDot = (color) => `<span class="dot" style="background:${color}"></span>`;
+
 function devTable(bugs, statuses) {
   const blank = BT.BLANK.assignee;
   const rows = [...groupBy(bugs, 'assignee')].map(([name, list]) => {
@@ -216,7 +218,7 @@ function devTable(bugs, statuses) {
     <div class="section">
       <div class="section-head"><h2 class="h2">By developer</h2><span class="meta">Assignee · sorted by open bugs</span></div>
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>Developer</th>${statuses.map((s) => `<th class="num">${esc(s)}</th>`).join('')}
+        <thead><tr><th>Developer</th>${statuses.map((s) => `<th class="num">${thDot(BT.statusColor(s))}${esc(s)}</th>`).join('')}
           <th class="num">Total</th><th class="progress-cell">Progress</th></tr></thead>
         <tbody>${rows.map((r) => `<tr>
           <td><a class="cell" ${drillAttr({ assignee: r.name })}>${person(r.name, r.name === blank)}</a></td>
@@ -248,8 +250,8 @@ function qaTable(bugs) {
     <div class="section">
       <div class="section-head"><h2 class="h2">By tester</h2><span class="meta">Reporter</span></div>
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>Tester</th><th class="num">Reported</th><th class="num">Still open</th>
-          <th class="num">Waiting for retest</th><th class="num">Closed</th><th class="progress-cell">Progress</th></tr></thead>
+        <thead><tr><th>Tester</th><th class="num">Reported</th><th class="num">${thDot(BT.statusColor('open'))}Still open</th>
+          <th class="num">${thDot(BT.statusColor('retest'))}Waiting for retest</th><th class="num">${thDot(BT.statusColor('done'))}Closed</th><th class="progress-cell">Progress</th></tr></thead>
         <tbody>${rows.map((r) => `<tr>
           <td style="width:240px"><a class="cell" ${drillAttr({ reporter: r.name })}>${person(r.name, r.name === blank)}</a></td>
           <td class="num strong" style="width:120px">${r.total}</td>
